@@ -41,6 +41,11 @@ body{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-rig
 main{width:max-content;max-width:100%}
 #rows td{overflow:hidden;text-overflow:ellipsis}
 @media (pointer:coarse){table{font-size:15px}h2{font-size:13px}small{font-size:12px}.pick{padding:8px 0;min-width:96px}}
+main{width:220px!important;max-width:100%!important}
+#rows tr{grid-template-columns:minmax(0,1fr) auto!important}
+small{white-space:nowrap;font-size:11px!important;display:block!important;width:auto!important;min-width:0!important}
+.card br{display:none}
+th,td,#rows td{font-size:13px}
 </style>
 </head>
 <body>
