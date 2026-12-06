@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>코인 대시보드</title>
+<style>
+body{margin:0;padding:16px;background:#0f1216;color:#e8eaed;font-family:system-ui,sans-serif}
+main{width:max-content;max-width:100%;margin:auto}
+h1{font-size:20px}h2{font-size:15px;color:#9aa0a6;margin-top:24px}
+.card{background:#1a1f26;border-radius:12px;padding:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 4px;text-align:right;border-bottom:1px solid #2a313b}
+th:first-child,td:first-child{text-align:left}
+th:nth-child(-n+2),td:nth-child(-n+2){white-space:nowrap;text-align:left}
+td:nth-child(2),th:nth-child(2){padding-right:12px}
+select{background:#0f1216;color:inherit;border:1px solid #2a313b;border-radius:6px;padding:4px;max-width:170px}
+.up{color:#ff5b5b}.down{color:#4d8dff}
+small{color:#9aa0a6}
+table{font-size:12px}
+th,td{padding:5px 3px}
+select{font-size:12px;padding:2px;max-width:150px}
+h1{font-size:17px}h2{font-size:12px}small{font-size:11px}
+.card{padding:8px}
+table{width:auto}
+th:last-child,td:last-child{padding-left:8px}
+select{width:130px}
+small{display:inline-block;width:0;min-width:100%}
+.pick{position:relative;display:inline-block;padding:2px 0;cursor:pointer}
+.pick select{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;opacity:0;font-size:16px;cursor:pointer}
+.pick:focus-within{outline:1px solid #4d8dff}
+table,tbody{display:block}
+#rows tr{display:grid;align-items:baseline;grid-template-columns:auto auto;justify-content:space-between;column-gap:8px;padding:4px 0;border-bottom:1px solid #2a313b}
+#rows td,#rows td:first-child,#rows td:nth-child(2),#rows td:last-child{width:auto;padding:1px 0;border:0;white-space:nowrap}
+#rows td:first-child{grid-column:1/-1;text-align:left}
+#rows td:nth-child(2){text-align:left}
+#rows td:last-child{text-align:right}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+main{width:max-content;max-width:100%}
+#rows td{overflow:hidden;text-overflow:ellipsis}
+@media (pointer:coarse){table{font-size:15px}h2{font-size:13px}small{font-size:12px}.pick{padding:8px 0;min-width:96px}}
+</style>
+</head>
+<body>
+<main>
+<h1>코인 대시보드</h1>
+<h2>업비트 (원, 전일 종가 대비)<br>바이낸스 ($, 24시간 대비)</h2>
+<div class="card"><table>
+<tbody id="rows"></tbody>
+</table><small id="us">불러오는 중…</small><br><small id="bs">불러오는 중…</small></div>
+</main>
+<script>
+const COINS={BN:'BTC',BTC:'비트코인',ETH:'이더리움',XRP:'리플',SOL:'솔라나',DOGE:'도지코인',ADA:'에이다',TRX:'트론',AVAX:'아발란체',LINK:'체인링크',DOT:'폴카닷',NEAR:'니어프로토콜'};
+let picked=['BN','BTC','XRP','NEAR','',''], last={};
+const $=id=>document.getElementById(id);
+const cls=v=>v>0?'up':v<0?'down':'';
+const sign=v=>v>0?'+':'';
+const num=v=>v.toLocaleString('ko-KR',{maximumFractionDigits:8});
+const now=()=>new Date().toLocaleTimeString('ko-KR');
+
+picked.forEach((code,i)=>{
+  const tr=document.createElement('tr');
+  const options=Object.entries(COINS).map(([k,n])=>`<option value="${k}">${k==='BN'?'BTC (바이낸스)':n+' '+k}</option>`).join('')+'<option value="">미표기</option>';
+  tr.innerHTML=`<td><span class="pick"><span></span> ▾<select>${options}</select></span></td><td>-</td><td>-</td>`;
+  const s=tr.querySelector('select');
+  s.value=code;
+  const label=tr.querySelector('.pick span');
+  const show=()=>label.textContent=COINS[s.value]||'미표기';
+  show();
+  s.onchange=()=>{picked[i]=s.value;show();render();subscribe();};
+  $('rows').appendChild(tr);
+});
+
+function render(){
+  [...$('rows').children].forEach((tr,i)=>{
+    const d=last[picked[i]], c=tr.children;
+    c[1].textContent=d?(picked[i]==='BN'?'$'+d.trade_price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):num(d.trade_price)+'원'):picked[i]?'-':'';
+    const r=d?d.signed_change_rate*100:0;
+    c[2].textContent=d?sign(r)+r.toFixed(2)+'%':picked[i]?'-':'';
+    c[1].className=c[2].className=cls(r);
+  });
+}
+
+async function getJSON(url){
+  const res=await fetch(url);
+  if(!res.ok) throw new Error(res.status);
+  return res.json();
+}
+
+let ws;
+function subscribe(){
+  if(!ws||ws.readyState!==1||!picked.some(c=>c&&c!=='BN')) return;
+  ws.send(JSON.stringify([{ticket:'dash-'+Date.now()},{type:'ticker',codes:[...new Set(picked.filter(c=>c&&c!=='BN'))].map(c=>'KRW-'+c)}]));
+}
+function upbit(){
+  ws=new WebSocket('wss://api.upbit.com/websocket/v1');
+  ws.binaryType='arraybuffer';
+  ws.onopen=subscribe;
+  ws.onmessage=e=>{
+    const d=JSON.parse(typeof e.data==='string'?e.data:new TextDecoder().decode(e.data));
+    if(!d.code) return;
+    last[d.code.slice(4)]=d;
+    render();
+    $('us').textContent='업비트 갱신 '+now();
+  };
+  ws.onclose=e=>{$('us').textContent='업비트 연결 끊김 (코드 '+e.code+'), 다시 연결합니다';setTimeout(upbit,5000);};
+}
+
+async function binance(){
+  try{
+    const d=await getJSON('https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT');
+    last.BN={trade_price:+d.lastPrice,signed_change_rate:d.priceChangePercent/100};
+    render();
+    $('bs').textContent='바이낸스 갱신 '+now();
+  }catch(e){$('bs').textContent='바이낸스 연결 실패 ('+e.message+'), 다시 시도합니다';}
+}
+
+upbit();binance();
+setInterval(binance,5000);
+</script>
+</body>
+</html>
