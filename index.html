@@ -30,22 +30,25 @@ small{display:inline-block;width:0;min-width:100%}
 .pick select{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;opacity:0;font-size:16px;cursor:pointer}
 .pick:focus-within{outline:1px solid #4d8dff}
 table,tbody{display:block}
-#rows tr{display:grid;align-items:baseline;grid-template-columns:auto auto;justify-content:space-between;column-gap:8px;padding:4px 0;border-bottom:1px solid #2a313b}
-#rows td,#rows td:first-child,#rows td:nth-child(2),#rows td:last-child{width:auto;padding:1px 0;border:0;white-space:nowrap}
-#rows td:first-child{grid-column:1/-1;text-align:left}
-#rows td:nth-child(2){text-align:left}
-#rows td:last-child{text-align:right}
+.rows tr{display:grid;align-items:baseline;grid-template-columns:auto auto;justify-content:space-between;column-gap:8px;padding:4px 0;border-bottom:1px solid #2a313b}
+.rows td,.rows td:first-child,.rows td:nth-child(2),.rows td:last-child{width:auto;padding:1px 0;border:0;white-space:nowrap}
+.rows td:first-child{grid-column:1/-1;text-align:left}
+.rows td:nth-child(2){text-align:left}
+.rows td:last-child{text-align:right}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 main{width:max-content;max-width:100%}
-#rows td{overflow:hidden;text-overflow:ellipsis}
+.rows td{overflow:hidden;text-overflow:ellipsis}
 @media (pointer:coarse){table{font-size:15px}h2{font-size:13px}small{font-size:12px}.pick{padding:8px 0;min-width:96px}}
-main{width:190px!important;max-width:100%!important}
-#rows tr{grid-template-columns:minmax(0,1fr) auto!important}
+main{width:100%!important;max-width:388px!important}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+.card{width:auto}
+.foot{margin-top:8px}
+.rows tr{grid-template-columns:minmax(0,1fr) auto!important}
 small{white-space:nowrap;font-size:11px!important;display:block!important;width:auto!important;min-width:0!important}
-.card br{display:none}
-th,td,#rows td{font-size:14px}
+.foot br{display:none}
+th,td,.rows td{font-size:14px}
 h1,h2,small{text-align:center!important}
 </style>
 </head>
@@ -53,9 +56,11 @@ h1,h2,small{text-align:center!important}
 <main>
 <h1>코인 대시보드</h1>
 <h2>업비트 (원, 전일 종가 대비)<br>바이낸스 ($, 오늘 0시 대비)</h2>
-<div class="card"><table>
-<tbody id="rows"></tbody>
-</table><small id="us">불러오는 중…</small><br><small id="bs">불러오는 중…</small><small id="ver">버전 2026-12-06 20:50</small></div>
+<div class="cards">
+<div class="card"><table><tbody id="rows" class="rows"></tbody></table></div>
+<div class="card"><table><tbody id="rows2" class="rows"></tbody></table></div>
+</div>
+<div class="foot"><small id="us">불러오는 중…</small><br><small id="bs">불러오는 중…</small><small id="ns">불러오는 중…</small><small id="ver">버전 2026-12-07 21:49</small></div>
 </main>
 <script>
 const BINANCE={BN:'BTCUSDT',BNZEC:'ZECUSDT',BNZEN:'ZENUSDT'};
@@ -68,6 +73,11 @@ const sign=v=>v>0?'+':'';
 const num=v=>v.toLocaleString('ko-KR',{maximumFractionDigits:8});
 const now=()=>new Date().toLocaleTimeString('ko-KR');
 
+const fx=document.createElement('tr');
+fx.className='fixed';
+fx.innerHTML='<td><span class="pick" style="cursor:default"><span>나스닥100 선물</span></span></td><td>-</td><td>-</td>';
+$('rows').appendChild(fx);
+
 picked.forEach((code,i)=>{
   const tr=document.createElement('tr');
   const options=Object.entries(COINS).map(([k,n])=>`<option value="${k}">${isBN(k)?n+' (바이낸스)':n+' '+k}</option>`).join('')+'<option value="">미표기</option>';
@@ -78,11 +88,15 @@ picked.forEach((code,i)=>{
   const show=()=>label.textContent=COINS[s.value]||'미표기';
   show();
   s.onchange=()=>{picked[i]=s.value;show();render();subscribe();binance();};
-  $('rows').appendChild(tr);
+  (i<5?$('rows'):$('rows2')).appendChild(tr);
 });
 
 function render(){
-  [...$('rows').children].forEach((tr,i)=>{
+  const q=last.NQ, fc=fx.children;
+  fc[1].textContent=q?q.price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'-';
+  fc[2].textContent=q?sign(q.rate)+(q.rate*100).toFixed(2)+'%':'-';
+  fc[1].className=fc[2].className=cls(q?q.rate:0);
+  [...document.querySelectorAll('#rows tr:not(.fixed), #rows2 tr')].forEach((tr,i)=>{
     const d=last[picked[i]], c=tr.children;
     c[1].textContent=d?(isBN(picked[i])?'$'+d.trade_price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):num(d.trade_price)+'원'):picked[i]?'-':'';
     const r=d?d.signed_change_rate*100:0;
@@ -132,7 +146,38 @@ async function binance(){
   $('bs').textContent=failed.length?'바이낸스 실패: '+failed.join(', '):'바이낸스 갱신 '+now();
 }
 
-render();upbit();binance();
+const NQ_URL='https://query1.finance.yahoo.com/v8/finance/chart/NQ=F?range=1d&interval=1d';
+const NQ_SRC=[
+  u=>u,
+  u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
+  u=>'https://corsproxy.io/?url='+encodeURIComponent(u),
+  u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u)
+];
+let nqStart=0;
+async function nasdaq(){
+  let err;
+  for(let n=0;n<NQ_SRC.length;n++){
+    const idx=(nqStart+n)%NQ_SRC.length;
+    try{
+      const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),8000);
+      let res;
+      try{res=await fetch(NQ_SRC[idx](NQ_URL),{signal:ctl.signal});}finally{clearTimeout(t);}
+      if(!res.ok) throw new Error(res.status);
+      const m=(await res.json()).chart.result[0].meta;
+      const cur=m.regularMarketPrice, prev=m.previousClose??m.chartPreviousClose;
+      if(!(cur>0)||!(prev>0)) throw new Error('데이터 없음');
+      last.NQ={price:cur,rate:(cur-prev)/prev};
+      nqStart=idx;
+      render();
+      $('ns').textContent='나스닥 갱신 '+now();
+      return;
+    }catch(e){err=e;}
+  }
+  $('ns').textContent='나스닥 연결 실패 ('+err.message+'), 다시 시도합니다';
+}
+
+render();upbit();binance();nasdaq();
+setInterval(nasdaq,15000);
 setInterval(binance,5000);
 </script>
 </body>
