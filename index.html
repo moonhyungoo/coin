@@ -50,6 +50,13 @@ small{white-space:nowrap;font-size:11px!important;display:block!important;width:
 .foot br{display:none}
 th,td,.rows td{font-size:14px}
 h1,h2,small{text-align:center!important}
+.rows tr{grid-template-columns:auto auto 1fr!important;justify-content:start!important;column-gap:8px!important}
+.rows td:first-child{grid-column:1!important;grid-row:1}
+.rows td:nth-child(3){grid-column:2!important;grid-row:1;text-align:left!important}
+.rows td:nth-child(2){grid-column:1/-1!important;grid-row:2;text-align:left!important}
+.pick{min-width:0!important}
+main{max-width:292px!important}
+.cards{grid-template-columns:repeat(2,minmax(0,142px))!important;justify-content:center}
 </style>
 </head>
 <body>
@@ -60,7 +67,7 @@ h1,h2,small{text-align:center!important}
 <div class="card"><table><tbody id="rows" class="rows"></tbody></table></div>
 <div class="card"><table><tbody id="rows2" class="rows"></tbody></table></div>
 </div>
-<div class="foot"><small id="us">불러오는 중…</small><br><small id="bs">불러오는 중…</small><small id="ns">불러오는 중…</small><small id="ver">버전 2026-12-07 21:49</small></div>
+<div class="foot"><small id="us">불러오는 중…</small><br><small id="bs">불러오는 중…</small><small id="ns">불러오는 중…</small><small id="ver">버전 2026-12-08 06:06</small></div>
 </main>
 <script>
 const BINANCE={BN:'BTCUSDT',BNZEC:'ZECUSDT',BNZEN:'ZENUSDT'};
@@ -75,7 +82,7 @@ const now=()=>new Date().toLocaleTimeString('ko-KR');
 
 const fx=document.createElement('tr');
 fx.className='fixed';
-fx.innerHTML='<td><span class="pick" style="cursor:default"><span>나스닥100 선물</span></span></td><td>-</td><td>-</td>';
+fx.innerHTML='<td><span class="pick" style="cursor:default"><span>NQ100</span></span></td><td>-</td><td>-</td>';
 $('rows').appendChild(fx);
 
 picked.forEach((code,i)=>{
@@ -85,7 +92,7 @@ picked.forEach((code,i)=>{
   const s=tr.querySelector('select');
   s.value=code;
   const label=tr.querySelector('.pick span');
-  const show=()=>label.textContent=COINS[s.value]||'미표기';
+  const show=()=>label.textContent=s.value?(isBN(s.value)?COINS[s.value]:s.value):'미표기';
   show();
   s.onchange=()=>{picked[i]=s.value;show();render();subscribe();binance();};
   (i<5?$('rows'):$('rows2')).appendChild(tr);
