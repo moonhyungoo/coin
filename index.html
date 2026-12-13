@@ -42,7 +42,7 @@ main{width:max-content;max-width:100%}
 .rows td{overflow:hidden;text-overflow:ellipsis}
 @media (pointer:coarse){table{font-size:15px}h2{font-size:13px}small{font-size:12px}.pick{padding:8px 0;min-width:96px}}
 main{width:100%!important;max-width:388px!important}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
 .card{width:auto}
 .foot{margin-top:8px}
 .rows tr{grid-template-columns:minmax(0,1fr) auto!important}
@@ -60,6 +60,7 @@ main{max-width:292px!important}
 .card{background:#000!important;border:1px solid #6e7681!important}
 html,body{background:#000!important}
 .rows tr.fixed td:nth-child(2){display:none!important}
+.rows td,.rows td *{line-height:17px!important}
 </style>
 </head>
 <body>
@@ -70,13 +71,13 @@ html,body{background:#000!important}
 <div class="card"><table><tbody id="rows" class="rows"></tbody></table></div>
 <div class="card"><table><tbody id="rows2" class="rows"></tbody></table></div>
 </div>
-<div class="foot"><small id="us">불러오는 중…</small><br><small id="bs">불러오는 중…</small><small id="ns">불러오는 중…</small><small id="ver">버전 2026-12-10 12:15</small></div>
+<div class="foot"><small id="us">불러오는 중…</small><br><small id="bs">불러오는 중…</small><small id="ns">불러오는 중…</small><small id="ver">버전 2026-12-13 20:41</small></div>
 </main>
 <script>
 const BINANCE={BN:'BTCUSDT',BNZEC:'ZECUSDT',BNZEN:'ZENUSDT'};
 const isBN=c=>c in BINANCE;
-const COINS={BN:'BTC',BNZEC:'ZEC',BNZEN:'ZEN',BTC:'비트코인',ETH:'이더리움',XRP:'리플',SOL:'솔라나',DOGE:'도지코인',ADA:'에이다',TRX:'트론',AVAX:'아발란체',LINK:'체인링크',DOT:'폴카닷',NEAR:'니어프로토콜',ORBS:'오브스',CTC:'크레딧코인',BTT:'비트토렌트',KAIA:'카이아'};
-let picked=['BN','BTC','XRP','NEAR','','BNZEC','BNZEN','ORBS','BTT','KAIA'], last={};
+const COINS={BN:'BTC',BNZEC:'ZEC',BNZEN:'ZEN',BTC:'비트코인',ETH:'이더리움',ETC:'이더리움클래식',XRP:'리플',SOL:'솔라나',DOGE:'도지코인',ADA:'에이다',TRX:'트론',AVAX:'아발란체',LINK:'체인링크',DOT:'폴카닷',NEAR:'니어프로토콜',ORBS:'오브스',CTC:'크레딧코인',BTT:'비트토렌트',KAIA:'카이아'};
+let picked=['BN','BTC','XRP','NEAR','ORBS','BNZEC','BNZEN','ETC','BTT','KAIA'], last={};
 const $=id=>document.getElementById(id);
 const cls=v=>v>0?'up':v<0?'down':'';
 const sign=v=>v>0?'+':'';
@@ -87,6 +88,11 @@ const fx=document.createElement('tr');
 fx.className='fixed';
 fx.innerHTML='<td><span class="pick" style="cursor:default"><span>NQ100</span></span></td><td></td><td>-</td>';
 $('rows').appendChild(fx);
+// 오른쪽 카드 맨 위: NQ100 줄과 같은 높이의 빈 줄(보이지 않음)
+const sp=fx.cloneNode(true);
+[...sp.children].forEach(td=>td.style.visibility='hidden');
+sp.setAttribute('aria-hidden','true');
+$('rows2').appendChild(sp);
 
 picked.forEach((code,i)=>{
   const tr=document.createElement('tr');
@@ -106,7 +112,7 @@ function render(){
   fx.querySelector('.pick span').textContent=q&&q.src==='QQQ'?'NQ100*':'NQ100';
   fc[2].textContent=q?sign(q.rate)+(q.rate*100).toFixed(2)+'%':'-';
   fc[2].className=cls(q?q.rate:0);
-  [...document.querySelectorAll('#rows tr:not(.fixed), #rows2 tr')].forEach((tr,i)=>{
+  [...document.querySelectorAll('#rows tr:not(.fixed), #rows2 tr:not(.fixed)')].forEach((tr,i)=>{
     const d=last[picked[i]], c=tr.children;
     c[1].textContent=d?(isBN(picked[i])?'$'+d.trade_price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):num(d.trade_price)+'원'):picked[i]?'-':'';
     const r=d?d.signed_change_rate*100:0;
